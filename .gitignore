@@ -1,0 +1,41 @@
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# --- Node / React ---
+node_modules/
+dist/
+.vite/
+npm-debug.log*
+
+# --- Personal and generated data ---
+*.db
+*.sqlite
+*.sqlite3
+uploads/
+kb_index/
+sample_bills/
+*.tesseract.txt
+*.clean.png
+
+# --- Editors and OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
