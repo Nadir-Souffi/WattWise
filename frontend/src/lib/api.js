@@ -54,5 +54,11 @@ export const sendChat = (payload) => postJson('/chat/', payload)
 export const extractBill = (file) => {
   const body = new FormData()
   body.append('file', file)
+  
   return request('/extract/', { method: 'POST', body })
 }
+export const getChatHistory = (billId) =>
+  request(billId ? `/chat/history?bill_id=${billId}` : '/chat/history')
+
+export const clearChatHistory = (billId) =>
+  request(billId ? `/chat/history?bill_id=${billId}` : '/chat/history', { method: 'DELETE' })

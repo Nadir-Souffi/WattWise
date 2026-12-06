@@ -127,7 +127,7 @@ export default function Insights() {
 
   return (
     <>
-      <PageHeader title="Insights" subtitle="What your bill means, in plain language." />
+      <PageHeader title="Insights" subtitle="What your bill means, in natural language." />
 
       <div className="space-y-6">
         <Card>

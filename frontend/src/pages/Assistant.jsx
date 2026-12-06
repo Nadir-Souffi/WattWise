@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Bot, FileText, Loader2, Send, ShieldCheck } from 'lucide-react'
+import { Bot, FileText, Loader2, Send, ShieldCheck, Trash2 } from 'lucide-react'
 import Card, { cardClass } from '../components/Card'
 import DataRow from '../components/DataRow'
 import PageHeader from '../components/PageHeader'
-import { getBills, sendChat } from '../lib/api'
+import { clearChatHistory, getBills, getChatHistory, sendChat } from '../lib/api'
 import { periodLabel, uniqueQuarters } from '../lib/bills'
 import { formatDA, formatNumber } from '../lib/format'
 
@@ -55,7 +55,9 @@ export default function Assistant() {
   const [input, setInput] = useState('')
   const [language, setLanguage] = useState('en')
   const [bills, setBills] = useState([])
+  const [billsLoaded, setBillsLoaded] = useState(false)
   const [billId, setBillId] = useState(searchParams.get('bill') ?? '') // '' = no bill
+  const [loadingHistory, setLoadingHistory] = useState(false)
   const [sending, setSending] = useState(false)
   const listRef = useRef(null)
 
@@ -73,14 +75,36 @@ export default function Assistant() {
         )
       })
       .catch(() => {})
+      .finally(() => setBillsLoaded(true))
   }, [])
+
+  const selectedBill = bills.find((b) => String(b.id) === billId) ?? null
+  const selectedBillId = selectedBill ? selectedBill.id : null
+
+  // Load the saved conversation whenever the selected bill changes
+  useEffect(() => {
+    if (!billsLoaded) return
+    let cancelled = false
+    setLoadingHistory(true)
+    getChatHistory(selectedBillId)
+      .then((data) => {
+        if (!cancelled) setMessages(data)
+      })
+      .catch(() => {
+        if (!cancelled) setMessages([])
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingHistory(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [billsLoaded, selectedBillId])
 
   useEffect(() => {
     const list = listRef.current
     if (list) list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' })
   }, [messages, sending])
-
-  const selectedBill = bills.find((b) => String(b.id) === billId) ?? null
 
   async function send(text) {
     const question = text.trim()
@@ -90,16 +114,22 @@ export default function Assistant() {
     setInput('')
     setSending(true)
     try {
-      const reply = await sendChat({
-        question,
-        language,
-        bill_id: selectedBill ? selectedBill.id : null,
-      })
+      const reply = await sendChat({ question, language, bill_id: selectedBillId })
       setMessages((m) => [...m, { role: 'assistant', text: reply.answer, sources: reply.sources }])
     } catch (e) {
       setMessages((m) => [...m, { role: 'assistant', text: e.message, isError: true }])
     } finally {
       setSending(false)
+    }
+  }
+
+  async function handleClear() {
+    if (!window.confirm('Delete this conversation?')) return
+    try {
+      await clearChatHistory(selectedBillId)
+      setMessages([])
+    } catch (e) {
+      setMessages((m) => [...m, { role: 'assistant', text: e.message, isError: true }])
     }
   }
 
@@ -118,7 +148,8 @@ export default function Assistant() {
               <select
                 value={billId}
                 onChange={(e) => setBillId(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+                disabled={sending}
+                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:opacity-60"
               >
                 <option value="">No bill (general questions)</option>
                 {bills.map((b) => (
@@ -149,7 +180,8 @@ export default function Assistant() {
             <p className="mt-4 flex gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
               <ShieldCheck size={16} className="shrink-0 text-amber-500" />
               In the chat, the AI receives only the figures of this bill (consumption, tranche
-              prices, costs and comparisons), never the document itself.
+              prices, costs and comparisons), never the document itself. Each bill keeps its own
+              saved conversation.
             </p>
           </Card>
 
@@ -185,10 +217,25 @@ export default function Assistant() {
                 {selectedBill ? `Using your ${periodLabel(selectedBill)} bill` : 'General questions'}
               </p>
             </div>
+            {messages.length > 0 && (
+              <button
+                onClick={handleClear}
+                disabled={sending}
+                className="ml-auto flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+              >
+                <Trash2 size={14} /> Clear
+              </button>
+            )}
           </header>
 
           <div ref={listRef} className="flex-1 space-y-4 overflow-y-auto scroll-smooth p-5">
-            {messages.length === 0 && (
+            {loadingHistory && (
+              <p className="flex items-center gap-2 text-sm text-slate-500">
+                <Loader2 className="animate-spin" size={16} /> Loading conversation...
+              </p>
+            )}
+
+            {!loadingHistory && messages.length === 0 && (
               <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
                 <p className="text-sm text-slate-500">Try one of these, or type your own question.</p>
                 <div className="flex flex-wrap justify-center gap-2">

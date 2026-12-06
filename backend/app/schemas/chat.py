@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.services.insights import Language
 
@@ -19,3 +19,13 @@ class ChatResponse(BaseModel):
     answer: str
     sources: list[Source]
     answered_from_knowledge_base: bool
+
+
+class ChatMessage(BaseModel):
+    """One saved message of a conversation."""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    role: str          # "user" or "assistant"
+    text: str
+    sources: list[Source] | None = None

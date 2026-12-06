@@ -1,5 +1,5 @@
-from datetime import date
-
+from datetime import date, datetime
+from sqlalchemy import JSON, ForeignKey, String, Text, func
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey, String, Text
@@ -38,6 +38,16 @@ class TrancheModel(Base):
     unit_price: Mapped[float]
 
     bill: Mapped["BillModel"] = relationship(back_populates="tranches")
+class ChatMessageModel(Base):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bill_id: Mapped[int | None] = mapped_column(ForeignKey("bills.id"), index=True, default=None)
+    role: Mapped[str] = mapped_column(String(10))        # "user" or "assistant"
+    text: Mapped[str] = mapped_column(Text)
+    sources: Mapped[list | None] = mapped_column(JSON, default=None)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
 class InsightCacheModel(Base):
     __tablename__ = "insight_cache"
 

@@ -90,6 +90,47 @@ def test_chat_llm_failure_is_502(chat_client, monkeypatch):
 
     assert response.status_code == 502
 
+def test_chat_saves_history_per_bill(chat_client, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.chat.generate_text",
+        lambda prompt, system_instruction=None: "Air conditioning is the main summer cost [1].",
+    )
+    chat_client.post("/bills/", json=VALID_BILL)
 
+    chat_client.post("/chat/", json={"question": "How do I cut my summer bill?", "bill_id": 1})
+    chat_client.post("/chat/", json={"question": "How do I cut my summer bill?"})  # general chat
+
+    bill_history = chat_client.get("/chat/history?bill_id=1").json()
+    assert [m["role"] for m in bill_history] == ["user", "assistant"]
+    assert bill_history[0]["text"] == "How do I cut my summer bill?"
+    assert bill_history[1]["sources"][0]["source"] == "a.md"
+
+    assert len(chat_client.get("/chat/history").json()) == 2   # the general conversation is separate
+
+
+def test_failed_answer_is_not_saved(chat_client, monkeypatch):
+    def broken(prompt, system_instruction=None):
+        raise LLMError("The AI service is busy, please try again later")
+
+    monkeypatch.setattr("app.services.chat.generate_text", broken)
+
+    chat_client.post("/chat/", json={"question": "How do I cut my summer bill?"})
+
+    assert chat_client.get("/chat/history").json() == []
+
+
+def test_clear_history_only_affects_one_bill(chat_client, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.chat.generate_text",
+        lambda prompt, system_instruction=None: "Use less air conditioning [1].",
+    )
+    chat_client.post("/bills/", json=VALID_BILL)
+    chat_client.post("/chat/", json={"question": "How do I cut my summer bill?", "bill_id": 1})
+    chat_client.post("/chat/", json={"question": "How do I cut my summer bill?"})
+
+    assert chat_client.delete("/chat/history?bill_id=1").status_code == 204
+
+    assert chat_client.get("/chat/history?bill_id=1").json() == []
+    assert len(chat_client.get("/chat/history").json()) == 2
 def test_chat_rejects_too_short_question(chat_client):
     assert chat_client.post("/chat/", json={"question": "hi"}).status_code == 422

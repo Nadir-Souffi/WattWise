@@ -91,11 +91,11 @@ export default function Dashboard() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={Banknote}
-          label="Total to pay"
-          value={formatDA(latest.total_payable)}
-          hint={latest.due_date ? `Due ${formatDate(latest.due_date)}` : null}
-        />
+  icon={Banknote}
+  label="Total after taxes (Gas & Electricity)"
+  value={formatDA(latest.total_payable)}
+  hint={latest.due_date ? `Due ${formatDate(latest.due_date)}` : null}
+/>
         <StatCard
           icon={Zap}
           label="Consumption"

@@ -20,11 +20,11 @@ ALLOWED_TYPES = {
 }
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 
 # --- RAG (knowledge base) ---
 KB_DIR = PROJECT_ROOT / "data" / "knowledge_base"
 INDEX_DIR = BASE_DIR / "kb_index"          # generated files, not committed
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "paraphrase-multilingual-MiniLM-L12-v2")
-RAG_TOP_K = 3          # how many passages we retrieve
+RAG_TOP_K = 5          # how many passages we retrieve
 RAG_MIN_SCORE = 0.30   # below this similarity, a passage is considered irrelevant
